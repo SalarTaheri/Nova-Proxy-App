@@ -368,13 +368,13 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh | bash
 nvm install 20
 ```
 
-### مرحله ۴ — نصب Wails CLI
+### مرحله ۴ — نصب Wails v3 CLI
 
 ```bash
-go install github.com/wailsapp/wails/v3/cmd/wails@latest
+go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 ```
 
-مطمئن شوید `$HOME/go/bin` در PATH شما باشد:
+دستور CLI برابر `wails3` است (نه `wails`). مطمئن شوید `$HOME/go/bin` در PATH شما باشد:
 
 ```bash
 echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
@@ -405,13 +405,13 @@ replace github.com/wailsapp/wails/v3 => C:\Users\Nadia\go\src\wails\v3
 #### حالت توسعه (با hot reload):
 
 ```bash
-wails dev
+wails3 dev
 ```
 
 #### بیلد نهایی (Production):
 
 ```bash
-wails build
+wails3 build
 ```
 
 فایل خروجی در مسیر `build/bin/NovaProxy` ساخته خواهد شد.
@@ -420,10 +420,10 @@ wails build
 
 ```bash
 # ARM64
-GOARCH=arm64 wails build
+GOARCH=arm64 wails3 build
 
 # 32-bit x86
-GOARCH=386 wails build
+GOARCH=386 wails3 build
 ```
 
 ### مرحله ۸ — اجرا

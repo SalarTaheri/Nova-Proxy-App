@@ -355,13 +355,13 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh | bash
 nvm install 20
 ```
 
-### Step 4 — Install Wails CLI
+### Step 4 — Install Wails v3 CLI
 
 ```bash
-go install github.com/wailsapp/wails/v3/cmd/wails@latest
+go install github.com/wailsapp/wails/v3/cmd/wails3@latest
 ```
 
-Make sure `$HOME/go/bin` is in your PATH:
+The CLI command is `wails3` (not `wails`). Make sure `$HOME/go/bin` is in your PATH:
 
 ```bash
 echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
@@ -392,13 +392,13 @@ If you have a local `utls` directory with a modified version of `github.com/refr
 #### Development mode (with hot reload):
 
 ```bash
-wails dev
+wails3 dev
 ```
 
 #### Production build:
 
 ```bash
-wails build
+wails3 build
 ```
 
 The built binary will be output to `build/bin/NovaProxy`.
@@ -407,10 +407,10 @@ The built binary will be output to `build/bin/NovaProxy`.
 
 ```bash
 # ARM64
-GOARCH=arm64 wails build
+GOARCH=arm64 wails3 build
 
 # 32-bit x86
-GOARCH=386 wails build
+GOARCH=386 wails3 build
 ```
 
 ### Step 8 — Run
