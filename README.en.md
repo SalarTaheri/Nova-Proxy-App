@@ -407,7 +407,21 @@ If you have a local `utls` directory with a modified version of `github.com/refr
 
 > **Note:** If you installed GTK3 dependencies (Option B), add `-tags gtk3` to all build commands below.
 
-#### Development mode (with hot reload):
+#### Production build:
+
+```bash
+# GTK4 (default)
+go build -o NovaProxy .
+
+# GTK3 (legacy)
+go build -tags gtk3 -o NovaProxy .
+```
+
+The built binary will be `NovaProxy` in the project directory.
+
+#### Development (with Wails dev mode):
+
+If you have a `Taskfile.yml` in the project:
 
 ```bash
 # GTK4 (default)
@@ -417,26 +431,14 @@ wails3 dev
 wails3 dev -tags gtk3
 ```
 
-#### Production build:
-
-```bash
-# GTK4 (default)
-wails3 build
-
-# GTK3 (legacy)
-wails3 build -tags gtk3
-```
-
-The built binary will be output to `build/bin/NovaProxy`.
-
 #### Build for other Linux architectures:
 
 ```bash
 # ARM64
-GOARCH=arm64 wails3 build
+GOARCH=arm64 go build -tags gtk3 -o NovaProxy .
 
 # 32-bit x86
-GOARCH=386 wails3 build
+GOARCH=386 go build -tags gtk3 -o NovaProxy .
 ```
 
 ### Step 8 — Run
