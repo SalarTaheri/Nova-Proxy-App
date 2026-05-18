@@ -315,13 +315,23 @@ Now you can browse any site — even **Telegram Web** works perfectly.
 
 ### Prerequisites
 
-- **Go** 1.21 or later
+- **Go** 1.24 or later
 - **Node.js** 18 or later
 - **GCC** or **Clang**
-- **Wails** v3
-- System dependencies: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `pkg-config` (Debian/Ubuntu)
+- **Wails** v3 CLI (`wails3`)
 
-### Step 1 — Install System Dependencies (Debian/Ubuntu)
+### Step 1 — Install System Dependencies
+
+Wails v3 uses **GTK4 + WebKitGTK 6.0** by default. A legacy **GTK3 + WebKit2GTK 4.1** path is also available for older distros (Debian 12, Ubuntu 22.04, etc.).
+
+#### Option A: GTK4 (Default) — Ubuntu 24.04+ or newer
+
+```bash
+sudo apt update
+sudo apt install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config build-essential
+```
+
+#### Option B: GTK3 (Legacy) — Debian 12, Ubuntu 22.04, etc.
 
 ```bash
 sudo apt update
@@ -330,15 +340,15 @@ sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config build-essentia
 
 ### Step 2 — Install Go
 
-Download and install Go 1.21+ from [go.dev/dl](https://go.dev/dl/), or:
+Download and install Go 1.24+ from [go.dev/dl](https://go.dev/dl/), or:
 
 ```bash
 # Using snap
 sudo snap install go --classic
 
 # Or download manually:
-wget https://go.dev/dl/go1.23.0.linux-amd64.tar.gz
-sudo tar -C /usr/local -xzf go1.23.0.linux-amd64.tar.gz
+wget https://go.dev/dl/go1.24.0.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.24.0.linux-amd64.tar.gz
 echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
 source ~/.bashrc
 ```
@@ -368,6 +378,12 @@ echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
 source ~/.bashrc
 ```
 
+Verify with:
+
+```bash
+wails3 doctor
+```
+
 ### Step 5 — Clone the Repository
 
 ```bash
@@ -389,16 +405,26 @@ If you have a local `utls` directory with a modified version of `github.com/refr
 
 ### Step 7 — Build
 
+> **Note:** If you installed GTK3 dependencies (Option B), add `-tags gtk3` to all build commands below.
+
 #### Development mode (with hot reload):
 
 ```bash
+# GTK4 (default)
 wails3 dev
+
+# GTK3 (legacy)
+wails3 dev -tags gtk3
 ```
 
 #### Production build:
 
 ```bash
+# GTK4 (default)
 wails3 build
+
+# GTK3 (legacy)
+wails3 build -tags gtk3
 ```
 
 The built binary will be output to `build/bin/NovaProxy`.
@@ -423,11 +449,13 @@ GOARCH=386 wails3 build
 
 | Error | Solution |
 |-------|----------|
-| `webkit2gtk not found` | Install `libwebkit2gtk-4.1-dev` (or `libwebkit2gtk-4.0-dev` for older distros) |
+| `gtk4 was not found` | Install `libgtk-4-dev` and `libwebkitgtk-6.0-dev`, or use GTK3 path with `-tags gtk3` |
+| `webkitgtk-6.0 was not found` | Install `libwebkitgtk-6.0-dev`, or use GTK3 path with `-tags gtk3` |
 | `go.mod: replace directive` | Remove Windows path replace directives from `go.mod` |
 | `node not found` | Ensure Node.js is installed and in PATH |
 | `gcc not found` | Install `build-essential` on Debian/Ubuntu |
 | `permission denied` when running | The binary needs elevated privileges for CA installation. Run with `sudo` or use pkexec |
+| Blank/white window on NVIDIA | Wails auto-sets `WEBKIT_DISABLE_DMABUF_RENDERER=1`. If still blank, set it manually |
 
 ### Debian-specific Notes
 
@@ -435,7 +463,8 @@ GOARCH=386 wails3 build
 - System proxy configuration uses GNOME's `gsettings` (for GNOME desktop) or `dconf`
 - For privilege elevation, `pkexec` (PolicyKit) is used first, falling back to `sudo`
 - Process monitoring reads from `/proc/net/tcp` and `/proc/[pid]/comm`
-- The application works best on **Debian 12+** and **Ubuntu 22.04+** with GNOME desktop
+- **Debian 12** users should use the GTK3 (legacy) build path with `-tags gtk3`
+- **Ubuntu 24.04+** users can use the default GTK4 build path
 
 ---
 

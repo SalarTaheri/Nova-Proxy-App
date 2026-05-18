@@ -328,13 +328,23 @@ const WORKER_URL = "https://my-nova-relay.yourname.workers.dev";
 
 ### پیش‌نیازها
 
-- **Go** نسخه ۱.۲۱ یا بالاتر
+- **Go** نسخه ۱.۲۴ یا بالاتر
 - **Node.js** نسخه ۱۸ یا بالاتر
 - **GCC** یا **Clang**
-- **Wails** v3
-- وابستگی‌های سیستم: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `pkg-config` (دبیان/اوبونتو)
+- **Wails** v3 CLI (`wails3`)
 
-### مرحله ۱ — نصب وابستگی‌های سیستم (دبیان/اوبونتو)
+### مرحله ۱ — نصب وابستگی‌های سیستم
+
+Wails v3 به طور پیش‌فرض از **GTK4 + WebKitGTK 6.0** استفاده می‌کند. یک مسیر قدیمی **GTK3 + WebKit2GTK 4.1** نیز برای توزیع‌های قدیمی‌تر (دبیان ۱۲، اوبونتو ۲۲.۰۴ و غیره) موجود است.
+
+#### گزینه الف: GTK4 (پیش‌فرض) — اوبونتو ۲۴.۰۴+ یا جدیدتر
+
+```bash
+sudo apt update
+sudo apt install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config build-essential
+```
+
+#### گزینه ب: GTK3 (قدیمی) — دبیان ۱۲، اوبونتو ۲۲.۰۴ و غیره
 
 ```bash
 sudo apt update
@@ -343,15 +353,15 @@ sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config build-essentia
 
 ### مرحله ۲ — نصب Go
 
-نسخه ۱.۲۱ یا بالاتر را از [go.dev/dl](https://go.dev/dl/) دانلود و نصب کنید، یا:
+نسخه ۱.۲۴ یا بالاتر را از [go.dev/dl](https://go.dev/dl/) دانلود و نصب کنید، یا:
 
 ```bash
 # با استفاده از snap
 sudo snap install go --classic
 
 # یا دانلود دستی:
-wget https://go.dev/dl/go1.23.0.linux-amd64.tar.gz
-sudo tar -C /usr/local -xzf go1.23.0.linux-amd64.tar.gz
+wget https://go.dev/dl/go1.24.0.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.24.0.linux-amd64.tar.gz
 echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
 source ~/.bashrc
 ```
@@ -381,6 +391,12 @@ echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
 source ~/.bashrc
 ```
 
+با دستور زیر تأیید کنید:
+
+```bash
+wails3 doctor
+```
+
 ### مرحله ۵ — کلون کردن ریپازیتوری
 
 ```bash
@@ -402,16 +418,26 @@ replace github.com/wailsapp/wails/v3 => C:\Users\Nadia\go\src\wails\v3
 
 ### مرحله ۷ — بیلد
 
+> **نکته:** اگر وابستگی‌های GTK3 را نصب کرده‌اید (گزینه ب)، به تمام دستورات بیلد زیر `-tags gtk3` اضافه کنید.
+
 #### حالت توسعه (با hot reload):
 
 ```bash
+# GTK4 (پیش‌فرض)
 wails3 dev
+
+# GTK3 (قدیمی)
+wails3 dev -tags gtk3
 ```
 
 #### بیلد نهایی (Production):
 
 ```bash
+# GTK4 (پیش‌فرض)
 wails3 build
+
+# GTK3 (قدیمی)
+wails3 build -tags gtk3
 ```
 
 فایل خروجی در مسیر `build/bin/NovaProxy` ساخته خواهد شد.
@@ -436,11 +462,13 @@ GOARCH=386 wails3 build
 
 | خطا | راه حل |
 |------|---------|
-| `webkit2gtk not found` | نصب `libwebkit2gtk-4.1-dev` (یا `libwebkit2gtk-4.0-dev` برای نسخه‌های قدیمی‌تر) |
+| `gtk4 was not found` | نصب `libgtk-4-dev` و `libwebkitgtk-6.0-dev`، یا استفاده از مسیر GTK3 با `-tags gtk3` |
+| `webkitgtk-6.0 was not found` | نصب `libwebkitgtk-6.0-dev`، یا استفاده از مسیر GTK3 با `-tags gtk3` |
 | `go.mod: replace directive` | حذف replace دایرکتیوهای مسیر ویندوز از `go.mod` |
 | `node not found` | مطمئن شوید Node.js نصب و در PATH باشد |
 | `gcc not found` | نصب `build-essential` در دبیان/اوبونتو |
 | خطای `permission denied` هنگام اجرا | باینری برای نصب گواهی CA به دسترسی مدیر نیاز دارد. با `sudo` اجرا کنید یا از pkexec استفاده کنید |
+| پنجره خالی یا سفید در NVIDIA | Wails به طور خودکار `WEBKIT_DISABLE_DMABUF_RENDERER=1` تنظیم می‌کند. اگر هنوز سفید است، دستی تنظیم کنید |
 
 ### نکات مخصوص دبیان
 
@@ -448,7 +476,8 @@ GOARCH=386 wails3 build
 - تنظیم پروکسی سیستم از GNOME's `gsettings` (برای دسکتاپ GNOME) یا `dconf` استفاده می‌کند
 - برای ارتقای دسترسی، ابتدا `pkexec` (PolicyKit) و سپس `sudo` استفاده می‌شود
 - نظارت بر پروسه‌ها از `/proc/net/tcp` و `/proc/[pid]/comm` خوانده می‌شود
-- برنامه به بهترین شکل روی **دبیان ۱۲+** و **اوبونتو ۲۲.۰۴+** با دسکتاپ GNOME کار می‌کند
+- کاربران **دبیان ۱۲** باید از مسیر ساخت GTK3 (قدیمی) با `-tags gtk3` استفاده کنند
+- کاربران **اوبونتو ۲۴.۰۴+** می‌توانند از مسیر ساخت GTK4 پیش‌فرض استفاده کنند
 
 ---
 
