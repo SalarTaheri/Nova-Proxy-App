@@ -311,6 +311,134 @@ Now you can browse any site — even **Telegram Web** works perfectly.
 
 ---
 
+## Building for Linux
+
+### Prerequisites
+
+- **Go** 1.21 or later
+- **Node.js** 18 or later
+- **GCC** or **Clang**
+- **Wails** v3
+- System dependencies: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `pkg-config` (Debian/Ubuntu)
+
+### Step 1 — Install System Dependencies (Debian/Ubuntu)
+
+```bash
+sudo apt update
+sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config build-essential
+```
+
+### Step 2 — Install Go
+
+Download and install Go 1.21+ from [go.dev/dl](https://go.dev/dl/), or:
+
+```bash
+# Using snap
+sudo snap install go --classic
+
+# Or download manually:
+wget https://go.dev/dl/go1.23.0.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.23.0.linux-amd64.tar.gz
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Step 3 — Install Node.js
+
+```bash
+# Using NodeSource
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# Or using nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh | bash
+nvm install 20
+```
+
+### Step 4 — Install Wails CLI
+
+```bash
+go install github.com/wailsapp/wails/v3/cmd/wails@latest
+```
+
+Make sure `$HOME/go/bin` is in your PATH:
+
+```bash
+echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Step 5 — Clone the Repository
+
+```bash
+git clone https://github.com/IRNova/Nova-Proxy-App.git
+cd Nova-Proxy-App
+```
+
+### Step 6 — Fix go.mod Replace Directives
+
+The `go.mod` file contains local replace directives pointing to Windows paths. You must remove or fix them before building on Linux.
+
+Open `go.mod` and **remove these lines** at the bottom:
+
+```
+replace github.com/wailsapp/wails/v3 => C:\Users\Nadia\go\src\wails\v3
+```
+
+If you have a local `utls` directory with a modified version of `github.com/refraction-networking/utls`, keep the `replace github.com/refraction-networking/utls => ./utls` line. Otherwise, remove it too.
+
+### Step 7 — Build
+
+#### Development mode (with hot reload):
+
+```bash
+wails dev
+```
+
+#### Production build:
+
+```bash
+wails build
+```
+
+The built binary will be output to `build/bin/NovaProxy`.
+
+#### Build for other Linux architectures:
+
+```bash
+# ARM64
+GOARCH=arm64 wails build
+
+# 32-bit x86
+GOARCH=386 wails build
+```
+
+### Step 8 — Run
+
+```bash
+./build/bin/NovaProxy
+```
+
+### Troubleshooting
+
+| Error | Solution |
+|-------|----------|
+| `webkit2gtk not found` | Install `libwebkit2gtk-4.1-dev` (or `libwebkit2gtk-4.0-dev` for older distros) |
+| `go.mod: replace directive` | Remove Windows path replace directives from `go.mod` |
+| `node not found` | Ensure Node.js is installed and in PATH |
+| `gcc not found` | Install `build-essential` on Debian/Ubuntu |
+| `permission denied` when running | The binary needs elevated privileges for CA installation. Run with `sudo` or use pkexec |
+
+### Debian-specific Notes
+
+- CA certificate installation uses `update-ca-certificates` automatically
+- System proxy configuration uses GNOME's `gsettings` (for GNOME desktop) or `dconf`
+- For privilege elevation, `pkexec` (PolicyKit) is used first, falling back to `sudo`
+- Process monitoring reads from `/proc/net/tcp` and `/proc/[pid]/comm`
+- The application works best on **Debian 12+** and **Ubuntu 22.04+** with GNOME desktop
+
+---
+
 ## Prerequisites
 
 - Google account (for Apps Script)

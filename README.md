@@ -324,6 +324,134 @@ const WORKER_URL = "https://my-nova-relay.yourname.workers.dev";
 
 ---
 
+## ساخت نسخه لینوکس
+
+### پیش‌نیازها
+
+- **Go** نسخه ۱.۲۱ یا بالاتر
+- **Node.js** نسخه ۱۸ یا بالاتر
+- **GCC** یا **Clang**
+- **Wails** v3
+- وابستگی‌های سیستم: `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `pkg-config` (دبیان/اوبونتو)
+
+### مرحله ۱ — نصب وابستگی‌های سیستم (دبیان/اوبونتو)
+
+```bash
+sudo apt update
+sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config build-essential
+```
+
+### مرحله ۲ — نصب Go
+
+نسخه ۱.۲۱ یا بالاتر را از [go.dev/dl](https://go.dev/dl/) دانلود و نصب کنید، یا:
+
+```bash
+# با استفاده از snap
+sudo snap install go --classic
+
+# یا دانلود دستی:
+wget https://go.dev/dl/go1.23.0.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.23.0.linux-amd64.tar.gz
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### مرحله ۳ — نصب Node.js
+
+```bash
+# با استفاده از NodeSource
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# یا با استفاده از nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.0/install.sh | bash
+nvm install 20
+```
+
+### مرحله ۴ — نصب Wails CLI
+
+```bash
+go install github.com/wailsapp/wails/v3/cmd/wails@latest
+```
+
+مطمئن شوید `$HOME/go/bin` در PATH شما باشد:
+
+```bash
+echo 'export PATH=$PATH:$HOME/go/bin' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### مرحله ۵ — کلون کردن ریپازیتوری
+
+```bash
+git clone https://github.com/IRNova/Nova-Proxy-App.git
+cd Nova-Proxy-App
+```
+
+### مرحله ۶ — اصلاح replace های فایل go.mod
+
+فایل `go.mod` شامل replace دایرکتیوهایی است که به مسیرهای ویندوز اشاره می‌کنند. قبل از بیلد روی لینوکس باید آن‌ها را حذف یا اصلاح کنید.
+
+فایل `go.mod` را باز کنید و **خطوط زیر** را از انتهای فایل حذف کنید:
+
+```
+replace github.com/wailsapp/wails/v3 => C:\Users\Nadia\go\src\wails\v3
+```
+
+اگر یک دایرکتوری محلی `utls` با نسخه تغییر یافته `github.com/refraction-networking/utls` دارید، خط `replace github.com/refraction-networking/utls => ./utls` را نگه دارید. در غیر این صورت آن را هم حذف کنید.
+
+### مرحله ۷ — بیلد
+
+#### حالت توسعه (با hot reload):
+
+```bash
+wails dev
+```
+
+#### بیلد نهایی (Production):
+
+```bash
+wails build
+```
+
+فایل خروجی در مسیر `build/bin/NovaProxy` ساخته خواهد شد.
+
+#### بیلد برای معماری‌های دیگر:
+
+```bash
+# ARM64
+GOARCH=arm64 wails build
+
+# 32-bit x86
+GOARCH=386 wails build
+```
+
+### مرحله ۸ — اجرا
+
+```bash
+./build/bin/NovaProxy
+```
+
+### رفع مشکلات
+
+| خطا | راه حل |
+|------|---------|
+| `webkit2gtk not found` | نصب `libwebkit2gtk-4.1-dev` (یا `libwebkit2gtk-4.0-dev` برای نسخه‌های قدیمی‌تر) |
+| `go.mod: replace directive` | حذف replace دایرکتیوهای مسیر ویندوز از `go.mod` |
+| `node not found` | مطمئن شوید Node.js نصب و در PATH باشد |
+| `gcc not found` | نصب `build-essential` در دبیان/اوبونتو |
+| خطای `permission denied` هنگام اجرا | باینری برای نصب گواهی CA به دسترسی مدیر نیاز دارد. با `sudo` اجرا کنید یا از pkexec استفاده کنید |
+
+### نکات مخصوص دبیان
+
+- نصب گواهی CA به طور خودکار از `update-ca-certificates` استفاده می‌کند
+- تنظیم پروکسی سیستم از GNOME's `gsettings` (برای دسکتاپ GNOME) یا `dconf` استفاده می‌کند
+- برای ارتقای دسترسی، ابتدا `pkexec` (PolicyKit) و سپس `sudo` استفاده می‌شود
+- نظارت بر پروسه‌ها از `/proc/net/tcp` و `/proc/[pid]/comm` خوانده می‌شود
+- برنامه به بهترین شکل روی **دبیان ۱۲+** و **اوبونتو ۲۲.۰۴+** با دسکتاپ GNOME کار می‌کند
+
+---
+
 ## پیش‌نیازها
 
 - حساب Google (برای Apps Script)
