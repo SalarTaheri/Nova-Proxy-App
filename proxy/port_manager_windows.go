@@ -1,3 +1,5 @@
+//go:build windows
+
 package proxy
 
 import (
@@ -5,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"os/exec"
-	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -15,26 +16,26 @@ import (
 )
 
 var (
-	pmModiphlpapi         = syscall.NewLazyDLL("iphlpapi.dll")
+	pmModiphlpapi             = syscall.NewLazyDLL("iphlpapi.dll")
 	pmGetExtendedTcpTableProc = pmModiphlpapi.NewProc("GetExtendedTcpTable")
 
-	pmModkernel32      = syscall.NewLazyDLL("kernel32.dll")
-	pmCreateToolhelp32Snapshot = pmModkernel32.NewProc("CreateToolhelp32Snapshot")
-	pmProcess32First          = pmModkernel32.NewProc("Process32FirstW")
-	pmProcess32Next           = pmModkernel32.NewProc("Process32NextW")
-	pmOpenProcess             = pmModkernel32.NewProc("OpenProcess")
-	pmCloseHandle             = pmModkernel32.NewProc("CloseHandle")
+	pmModkernel32                = syscall.NewLazyDLL("kernel32.dll")
+	pmCreateToolhelp32Snapshot   = pmModkernel32.NewProc("CreateToolhelp32Snapshot")
+	pmProcess32First             = pmModkernel32.NewProc("Process32FirstW")
+	pmProcess32Next              = pmModkernel32.NewProc("Process32NextW")
+	pmOpenProcess                = pmModkernel32.NewProc("OpenProcess")
+	pmCloseHandle                = pmModkernel32.NewProc("CloseHandle")
 
-	pmModpsapi            = syscall.NewLazyDLL("psapi.dll")
-	pmGetModuleBaseName   = pmModpsapi.NewProc("GetModuleBaseNameW")
+	pmModpsapi          = syscall.NewLazyDLL("psapi.dll")
+	pmGetModuleBaseName = pmModpsapi.NewProc("GetModuleBaseNameW")
 )
 
 const (
-	pmAF_INET                 = 2
-	pmTCP_TABLE_OWNER_PID_ALL = 5
-	pmTH32CS_SNAPPROCESS      = 0x00000002
+	pmAF_INET                       = 2
+	pmTCP_TABLE_OWNER_PID_ALL       = 5
+	pmTH32CS_SNAPPROCESS            = 0x00000002
 	pmPROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-	pmPROCESS_VM_READ         = 0x0010
+	pmPROCESS_VM_READ               = 0x0010
 )
 
 type pmMIB_TCPROW_OWNER_PID struct {
@@ -60,7 +61,7 @@ type pmPROCESSENTRY32W struct {
 }
 
 var (
-	pmProcNameMu   sync.Mutex
+	pmProcNameMu    sync.Mutex
 	pmProcNameCache = map[uint32]string{}
 	pmLastProcEnum  = time.Now()
 )
@@ -158,12 +159,7 @@ func pmPortFromInt(n uint32) uint16 {
 	return uint16(n)<<8 | uint16(n>>8)
 }
 
-// FindProcessByPort returns the PID occupying the specified port using Windows API directly.
 func FindProcessByPort(port int) (int, error) {
-	if runtime.GOOS != "windows" {
-		return 0, fmt.Errorf("only supported on windows")
-	}
-
 	if time.Since(pmLastProcEnum) > 15*time.Second {
 		pmEnumerateProcesses()
 		pmLastProcEnum = time.Now()
@@ -188,15 +184,9 @@ func FindProcessByPort(port int) (int, error) {
 	return 0, nil
 }
 
-// GetProcessNameByPID gets the process name for the given PID.
 func GetProcessNameByPID(pid int) (string, error) {
-	if runtime.GOOS != "windows" {
-		return "", fmt.Errorf("only supported on windows")
-	}
-
 	name := pmGetProcessName(uint32(pid))
 	if name == "" {
-		// Try to enumerate all processes and find it
 		pmEnumerateProcesses()
 		pmProcNameMu.Lock()
 		name = pmProcNameCache[uint32(pid)]
@@ -208,20 +198,12 @@ func GetProcessNameByPID(pid int) (string, error) {
 	return name, nil
 }
 
-// KillProcessByPID forcefully terminates the specified PID and its child processes.
 func KillProcessByPID(pid int) error {
-	if runtime.GOOS != "windows" {
-		return fmt.Errorf("only supported on windows")
-	}
-	// Use taskkill with HideWindow - this is the standard Windows way
 	cmd := exec.Command("taskkill", "/F", "/T", "/PID", fmt.Sprintf("%d", pid))
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Run()
 }
 
-// EnsurePortAvailable checks port availability:
-// 1. If occupied by processes in selfNames list, try Kill.
-// 2. If occupied by other processes or Kill fails, find next available port.
 func EnsurePortAvailable(startPort int, selfNames []string) (int, error) {
 	currentPort := startPort
 	maxAttempts := 10

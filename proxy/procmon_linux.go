@@ -4,7 +4,6 @@ package proxy
 
 import (
 	"bufio"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"

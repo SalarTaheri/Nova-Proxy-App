@@ -393,13 +393,15 @@ func (p *ProxyServer) renderCertErrorPage(lang string, ctx ErrorContext) string 
 </html>`, title, analysis, back, advanced, suggest, bypassURL, fmt.Sprintf(proceed, ctx.TargetHost), ctx.RawError)
 }
 
+const wsaeconnreset = syscall.Errno(10054) // Windows WSAECONNRESET
+
 func isRSTError(err error) bool {
 	if err == nil {
 		return false
 	}
 	if opErr, ok := err.(*net.OpError); ok {
 		if syscallErr, ok := opErr.Err.(*syscall.Errno); ok {
-			return *syscallErr == syscall.ECONNRESET || *syscallErr == syscall.WSAECONNRESET
+			return *syscallErr == syscall.ECONNRESET || *syscallErr == wsaeconnreset
 		}
 	}
 	errStr := strings.ToLower(err.Error())
